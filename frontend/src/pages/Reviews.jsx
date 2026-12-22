@@ -22,7 +22,8 @@ const Reviews = () => {
   const loadReviews = async () => {
     try {
       const res = await getReviews();
-      setReviews(res.data || []);
+      setReviews(Array.isArray(res.data) ? res.data : []);
+      setError('');
     } catch {
       setError('Unable to load reviews right now.');
     } finally {
@@ -47,6 +48,11 @@ const Reviews = () => {
 
     if (!/^[6-9]\d{9}$/.test(phone)) {
       setError('Enter a valid 10-digit Indian mobile number.');
+      return;
+    }
+
+    if (form.comment.trim().length < 5) {
+      setError('Please write at least 5 characters.');
       return;
     }
 
@@ -76,112 +82,147 @@ const Reviews = () => {
   };
 
   const averageRating = reviews.length
-    ? reviews.reduce((sum, review) => sum + Number(review.rating || 0), 0)
-        / reviews.length
+    ? reviews.reduce(
+        (sum, review) => sum + Number(review.rating || 0), 0
+      ) / reviews.length
     : 0;
 
   return (
     <main className="reviews-page">
+
+      {/* HERO */}
       <section className="reviews-hero">
         <div className="reviews-hero-inner">
-          <span className="reviews-eyebrow">YOUR JOURNEY, YOUR STORY</span>
-          <h1>Memories Worth Sharing</h1>
+          <span className="reviews-eyebrow">
+            TRAVELLER EXPERIENCES
+          </span>
+
+          <h1>Every Journey Has a Story.</h1>
+
           <p>
-            Every journey has a story. Read experiences from our travellers
-            and share yours with us.
+            Discover the experiences, memories and moments
+            shared by travellers who explored the world with us.
           </p>
 
           <a href="#share-review" className="reviews-hero-button">
-            Share Your Experience <span aria-hidden="true">↗</span>
+            Share Your Experience <span>↗</span>
           </a>
         </div>
       </section>
 
+      {/* REVIEWS */}
       <section className="reviews-content">
+
         <div className="reviews-heading">
           <div>
-            <span className="reviews-eyebrow">TRAVELLER STORIES</span>
-            <h2>Experiences that stay with you</h2>
-            <p>Real feedback from people who travelled with us.</p>
+            <span className="reviews-eyebrow">
+              WORDS FROM OUR TRAVELLERS
+            </span>
+            <h2>What Our Travellers Say</h2>
+            <p>Experiences that make every journey worthwhile.</p>
           </div>
 
           {reviews.length > 0 && (
             <div className="reviews-rating-summary">
-              <span className="reviews-rating-number">
-                {averageRating.toFixed(1)}
-              </span>
-              <span className="reviews-gold-stars" aria-label={`${averageRating.toFixed(1)} out of 5 stars`}>
-                ★★★★★
-              </span>
-              <span className="reviews-rating-count">
-                {reviews.length} {reviews.length === 1 ? 'review' : 'reviews'}
+              <div className="rating-top">
+                <strong>{averageRating.toFixed(1)}</strong>
+                <span className="reviews-gold-stars">★★★★★</span>
+              </div>
+              <span>
+                Based on {reviews.length} traveller
+                {reviews.length === 1 ? '' : ' reviews'}
               </span>
             </div>
           )}
         </div>
 
-        {error && <p className="reviews-feedback reviews-error" role="alert">{error}</p>}
-        {message && <p className="reviews-feedback reviews-success" role="status">{message}</p>}
+        {error && (
+          <p className="reviews-feedback reviews-error" role="alert">
+            {error}
+          </p>
+        )}
+
+        {message && (
+          <p className="reviews-feedback reviews-success" role="status">
+            {message}
+          </p>
+        )}
 
         {loading ? (
-          <p className="reviews-empty">Loading traveller stories…</p>
+          <div className="reviews-empty">
+            Loading traveller experiences...
+          </div>
         ) : reviews.length === 0 ? (
           <div className="reviews-empty">
-            <span aria-hidden="true">✦</span>
-            <h3>Your story could be the first</h3>
-            <p>Be the first to share your experience with Sangeetha Holidays.</p>
+            <h3>Be our first traveller to share a story!</h3>
+            <p>Your experience could inspire someone's next journey.</p>
           </div>
         ) : (
           <div className="reviews-grid">
-            {reviews.map((review) => (
-              <article className="review-card" key={review.id}>
-                <div className="review-card-top">
-                  <span className="reviews-gold-stars" aria-label={`${review.rating} out of 5 stars`}>
-                    {'★'.repeat(Number(review.rating))}
-                    {'☆'.repeat(5 - Number(review.rating))}
-                  </span>
-                  <span className="review-quote-mark" aria-hidden="true">“</span>
-                </div>
+            {reviews.map((review) => {
+              const rating = Math.min(
+                5,
+                Math.max(0, Number(review.rating) || 0)
+              );
 
-                <p className="review-card-comment">{review.comment}</p>
+              return (
+                <article className="review-card" key={review.id}>
 
-                <div className="review-card-author">
-                  <span className="review-avatar" aria-hidden="true">
-                    {(review.name || 'T').trim().charAt(0).toUpperCase()}
-                  </span>
-                  <div>
-                    <strong>{review.name}</strong>
-                    <span>Traveller</span>
+                  <div className="review-card-top">
+                    <span className="reviews-gold-stars"
+                      aria-label={`${rating} out of 5 stars`}>
+                      {'★'.repeat(rating)}
+                      {'☆'.repeat(5 - rating)}
+                    </span>
+                    <span className="review-quote-mark">“</span>
                   </div>
-                </div>
-              </article>
-            ))}
+
+                  <p className="review-card-comment">
+                    {review.comment}
+                  </p>
+
+                  <div className="review-card-author">
+                    <strong>{review.name || 'Traveller'}</strong>
+                    <span>Verified traveller experience</span>
+                  </div>
+
+                </article>
+              );
+            })}
           </div>
         )}
 
+        {/* SHARE REVIEW */}
         <section className="reviews-form-section" id="share-review">
+
           <div className="reviews-form-intro">
-            <span className="reviews-eyebrow">WE'D LOVE TO HEAR FROM YOU</span>
-            <h2>Your experience matters.</h2>
+            <span className="reviews-eyebrow">
+              YOUR STORY MATTERS
+            </span>
+
+            <h2>Travelled With Us?</h2>
+
             <p>
-              Tell us about your journey. Your feedback helps us create
-              even more memorable holidays.
+              We'd love to hear about your experience.
+              Share your feedback and help fellow travellers
+              plan their next memorable holiday.
             </p>
+
             <div className="reviews-privacy-note">
-              <span aria-hidden="true">🔒</span>
-              Your phone number and email are for contact purposes only
-              and are not displayed publicly with your review.
+              Your phone number and email remain private
+              and will never be displayed alongside your review.
             </div>
           </div>
 
           <div className="reviews-form-card">
-            <h3>Share your experience</h3>
+            <h3>Share Your Experience</h3>
             <p className="reviews-form-subtitle">
               Fields marked * are required.
             </p>
 
             <form onSubmit={submitReview}>
               <div className="reviews-form-grid">
+
                 <div className="reviews-field">
                   <label htmlFor="review-name">Your name *</label>
                   <input
@@ -207,20 +248,20 @@ const Reviews = () => {
                     inputMode="numeric"
                     maxLength={10}
                     pattern="[6-9][0-9]{9}"
-                    title="Enter a valid 10-digit Indian mobile number"
                     required
                   />
                 </div>
 
                 <div className="reviews-field reviews-field-full">
-                  <label htmlFor="review-email">Email address <span>(optional)</span></label>
+                  <label htmlFor="review-email">
+                    Email address (optional)
+                  </label>
                   <input
                     id="review-email"
                     type="email"
                     value={form.email}
                     onChange={e => updateField('email', e.target.value)}
                     placeholder="you@example.com"
-                    autoComplete="email"
                     maxLength={254}
                   />
                 </div>
@@ -247,13 +288,14 @@ const Reviews = () => {
                     id="review-comment"
                     value={form.comment}
                     onChange={e => updateField('comment', e.target.value)}
-                    placeholder="Tell us about your trip, the service and your favourite memories…"
-                    rows={5}
+                    placeholder="Tell us about your trip and favourite memories..."
+                    rows={4}
                     minLength={5}
                     maxLength={3000}
                     required
                   />
                 </div>
+
               </div>
 
               <button
@@ -261,12 +303,12 @@ const Reviews = () => {
                 type="submit"
                 disabled={submitting}
               >
-                {submitting ? 'Submitting…' : 'Submit Your Review'}
-                {!submitting && <span aria-hidden="true"> ↗</span>}
+                {submitting ? 'Submitting...' : 'Submit Your Review ↗'}
               </button>
             </form>
           </div>
         </section>
+
       </section>
     </main>
   );
