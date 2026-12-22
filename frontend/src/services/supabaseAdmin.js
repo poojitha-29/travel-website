@@ -69,3 +69,50 @@ export async function adminLogin(username, password) {
 
   return data[0];
 }
+
+export async function uploadPackageItinerary(file, packageId = 'new') {
+  const client = await ensureClient();
+
+  if (!file || file.type !== 'application/pdf') {
+    throw new Error('Please select a valid PDF file.');
+  }
+
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '-');
+  const filePath = `packages/${packageId}/${Date.now()}-${safeName}`;
+
+  const { error } = await client.storage
+    .from('itineraries')
+    .upload(filePath, file, {
+      contentType: 'application/pdf',
+      upsert: false,
+    });
+
+  if (error) throw error;
+
+  const { data } = client.storage
+    .from('itineraries')
+    .getPublicUrl(filePath);
+
+  return data.publicUrl;
+}
+
+export async function deletePackageItinerary(fileUrl) {
+  const client = await ensureClient();
+
+  if (!fileUrl) return;
+
+  const marker = '/storage/v1/object/public/itineraries/';
+  const index = fileUrl.indexOf(marker);
+
+  if (index === -1) return;
+
+  const filePath = decodeURIComponent(
+    fileUrl.substring(index + marker.length)
+  );
+
+  const { error } = await client.storage
+    .from('itineraries')
+    .remove([filePath]);
+
+  if (error) throw error;
+}
