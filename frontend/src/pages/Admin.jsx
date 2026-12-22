@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import AdminLogin from '../AdminLogin';
-import {  supabaseAdmin, adminList, adminInsert, adminUpdate, adminDelete } from '../services/supabaseAdmin.js';
+import {  supabaseAdmin, adminList, adminInsert, adminUpdate, adminDelete,
+  uploadPackageItinerary } from '../services/supabaseAdmin.js';
 import ImageUpload from '../components/ImageUpload';
 
 const TABS = [
@@ -62,7 +63,9 @@ const TABS = [
 ];
 
 const EMPTY = {
-  packages: { name:'', slug:'', destination:'', description:'', duration_days:7, price:1500, currency:'INR', is_featured:false, thumbnail_url:'', poster_url:'', category:'' },
+  packages: { name:'', slug:'', destination:'', description:'', duration_days:7, price:1500, currency:'INR', is_featured:false, thumbnail_url:'', poster_url:'', category:'',
+  itinerary_pdf_url: '',
+  itinerary_pdf_file: null },
   gallery:  { title:'', image_url:'', destination:'', package_id:'' },
   faqs:     { question:'', answer:'', category:'' },
   payments: {},
@@ -94,6 +97,71 @@ function AdminFormFields({ activeTab, form, set, activeCats, toggleCat }) {
           <label>Description</label>
           <textarea className="adm-textarea" rows={4} value={form.description} onChange={e => set('description', e.target.value)} placeholder="Describe highlights, itinerary, inclusions…" />
         </div>
+        <div className="adm-field">
+  <label>Detailed Itinerary PDF <span className="adm-opt">(optional)</span></label>
+
+  <input
+    className="adm-input"
+    type="file"
+    accept="application/pdf,.pdf"
+    onChange={e => {
+      const file = e.target.files?.[0];
+
+      if (!file) return;
+
+      if (file.type !== 'application/pdf') {
+        alert('Please upload a PDF file only.');
+        e.target.value = '';
+        return;
+      }
+
+      if (file.size > 15 * 1024 * 1024) {
+        alert('PDF size must be less than 15 MB.');
+        e.target.value = '';
+        return;
+      }
+
+      set('itinerary_pdf_file', file);
+    }}
+  />
+
+  {form.itinerary_pdf_file && (
+    <div className="adm-td-sub">
+      Selected: {form.itinerary_pdf_file.name}
+      <button
+        type="button"
+        className="adm-action-del"
+        onClick={() => set('itinerary_pdf_file', null)}
+      >
+        Remove selection
+      </button>
+    </div>
+  )}
+
+  {form.itinerary_pdf_url && (
+    <div style={{ marginTop: '10px' }}>
+      <a
+        href={form.itinerary_pdf_url}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <i className="fas fa-file-pdf" /> View currently uploaded PDF
+      </a>
+
+      <button
+        type="button"
+        className="adm-action-del"
+        style={{ marginLeft: '12px' }}
+        onClick={() => {
+          set('itinerary_pdf_url', '');
+          set('itinerary_pdf_file', null);
+        }}
+      >
+        Remove PDF
+      </button>
+    </div>
+  )}
+</div>
         <div className="adm-row2">
           <div className="adm-field">
             <label>Duration (days)</label>
@@ -235,7 +303,9 @@ const Admin = () => {
   const onEdit = (row) => {
     setSelectedId(row.id); setError(''); setSuccess('');
     if (activeTab === 'packages') {
-      setForm({ name:row.name??'', slug:row.slug??'', destination:row.destination??'', description:row.description??'', duration_days:row.duration_days??7, price:row.price??1500, currency:row.currency??'INR', is_featured:!!row.is_featured, thumbnail_url:row.thumbnail_url??'', poster_url:row.poster_url??'', category:row.category??'' });
+      setForm({ name:row.name??'', slug:row.slug??'', destination:row.destination??'', description:row.description??'', duration_days:row.duration_days??7, price:row.price??1500, currency:row.currency??'INR', is_featured:!!row.is_featured, thumbnail_url:row.thumbnail_url??'', poster_url:row.poster_url??'', category:row.category??'',
+    itinerary_pdf_url: row.itinerary_pdf_url ?? '',
+    itinerary_pdf_file: null });
     } else if (activeTab === 'gallery') {
       setForm({ title:row.title??'', image_url:row.image_url??'', destination:row.destination??'', package_id:row.package_id??'' });
     } else if (activeTab === 'faqs') {
@@ -274,8 +344,19 @@ const Admin = () => {
     try {
       const payload = { ...form };
       if (activeTab === 'packages') {
-        payload.duration_days = Number(payload.duration_days);
-        payload.price         = Number(payload.price);
+         const pdfFile = payload.itinerary_pdf_file;
+      delete payload.itinerary_pdf_file;
+
+      payload.duration_days = Number(payload.duration_days);
+      payload.price = Number(payload.price);
+
+      // Upload a newly selected PDF, if provided.
+      if (pdfFile) {
+        payload.itinerary_pdf_url = await uploadPackageItinerary(
+          pdfFile,
+          payload.slug
+        );
+      }
       } else if (activeTab === 'gallery') {
         payload.package_id = payload.package_id ? Number(payload.package_id) : null;
       } else if (activeTab === 'videos') {
