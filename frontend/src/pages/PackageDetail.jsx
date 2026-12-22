@@ -58,7 +58,36 @@ const PackageDetail = () => {
             <h2 style={{ fontFamily: "'Playfair Display',serif", fontSize: '1.4rem', color: 'var(--charcoal)', marginBottom: '1.25rem' }}>
               Itinerary Snapshot
             </h2>
+
             <p className="package-description">{pkg.description}</p>
+
+            {pkg.itinerary_pdf_url && (
+              <a
+                href={pkg.itinerary_pdf_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '10px',
+                  alignSelf: 'flex-start',
+                  marginTop: '1.25rem',
+                  padding: '12px 18px',
+                  border: '1px solid rgba(184, 145, 75, 0.5)',
+                  borderRadius: '6px',
+                  color: 'var(--forest)',
+                  fontWeight: 600,
+                  fontSize: '0.9rem',
+                  textDecoration: 'none',
+                  background: 'rgba(184, 145, 75, 0.07)'
+                }}
+              >
+                <i className="fas fa-file-pdf"></i>
+                View Detailed Itinerary (PDF)
+                <i className="fas fa-external-link-alt"></i>
+              </a>
+            )}
           </div>
 
           {/* ENQUIRY FORM */}
